@@ -1,4 +1,7 @@
 import numpy as np
+import pandas as pd
+from agent import Agent 
+
 
 
 def generate_feedback(world_params, seed):
@@ -39,3 +42,67 @@ def generate_feedback(world_params, seed):
     task_ids = np.concatenate(label_parts)
 
     return feedback, task_ids
+
+
+
+
+def run_agent(agent_params, feedback, task_ids):
+    """Run one agent through a given feedback sequence, then one transfer prediction (Task C).
+
+    Parameters
+    ----------
+    agent_params : dict
+        Parameters of ONE agent (healthy, exception-biased or credibility-discounting
+        are separate calls with different parameters).
+    feedback : np.ndarray
+        Feedback value y on each trial (from generate_feedback).
+    task_ids : np.ndarray
+        Task label of each trial. A change of label triggers agent.new_task().
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per trial plus one row for Task C.
+        Columns: task, trial, feedback, prediction, g_mean, g_var, d_mean, d_var.
+        The prediction is recorded before the update; g and d after it.
+    """
+    agent = Agent(agent_params)
+    rows = []
+    previous_task = None
+
+    for i in range(len(feedback)):
+        y = feedback[i]
+        task = task_ids[i]
+        if task != previous_task:
+            agent.new_task()
+
+        prediction = agent.predict()
+        agent.update(y)
+        g_mean = agent.mu[0]
+        g_var = agent.P[0, 0]
+        d_mean = agent.mu[1]
+        d_var = agent.P[1, 1]
+        rows.append({"task": task, "trial": i, "feedback": y,
+                     "prediction": prediction, "g_mean": g_mean,
+                     "g_var": g_var, "d_mean": d_mean, "d_var": d_var})
+        previous_task = task
+
+    # Task C: transfer test, one prediction, no feedback
+    agent.new_task()
+    prediction = agent.predict()
+    g_mean = agent.mu[0]
+    g_var = agent.P[0, 0]
+    d_mean = agent.mu[1]
+    d_var = agent.P[1, 1]
+    rows.append({"task": "C", "trial": len(feedback), "feedback": np.nan,
+                 "prediction": prediction, "g_mean": g_mean,
+                 "g_var": g_var, "d_mean": d_mean, "d_var": d_var})
+
+    df = pd.DataFrame(rows)
+    return df
+
+
+def simulate(agent_params, world_params, seed):
+    feedback, task_ids = generate_feedback(world_params, seed)
+    return run_agent(agent_params, feedback, task_ids)
+

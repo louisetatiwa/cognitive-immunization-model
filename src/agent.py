@@ -4,7 +4,7 @@ import numpy as np
 class Agent:
     def __init__(self,params):
         self.params = params
-        self.mu = np.array([params["m_g0"],0.0])
+        self.mu = np.array([params["m_g"],0.0])
         self.P= np.diag([params['s2_g'],params['s2_d']])
         self.H= np.array([1.0,1.0]) 
     

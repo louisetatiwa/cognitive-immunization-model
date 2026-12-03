@@ -3,14 +3,9 @@ from agent import Agent
 from bayes import update_gaussian
 
 
-PARAMS = {
-    "s2_g": 1.0,
-    "s2_d": 1.0,
-    "sigma2": 2.0,
-    "rho": 1.0,
-    "lam": 1.0,
-    "m_g0": 0.0,
-}
+PARAMS = {"m_g": 0.0, "s2_g": 1.0, 
+          "s2_d": 1.0, "sigma2": 2.0, 
+          "rho": 1.0, "lam": 1.0,}
 
 def test_agent_valuesA():
     agent = Agent(PARAMS)
