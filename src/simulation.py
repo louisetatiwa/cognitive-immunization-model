@@ -106,3 +106,15 @@ def simulate(agent_params, world_params, seed):
     feedback, task_ids = generate_feedback(world_params, seed)
     return run_agent(agent_params, feedback, task_ids)
 
+def outcome_measures(df):
+    """Compute the two outcome measures of the Phase 4 experiment from one run_agent table.
+
+    Returns a dict with:
+    task_learning  = prediction at the end of Task B minus prediction at the start of Task B
+    generalization = prediction on Task C minus prediction at the start of Task B
+    """
+    b = df[df["task"] == "B"]
+    start_b = b["prediction"].iloc[0]
+    end_b = b["prediction"].iloc[-1]
+    c = df[df["task"] == "C"]["prediction"].iloc[0]
+    return {"task_learning": end_b - start_b, "generalization": c - start_b}
