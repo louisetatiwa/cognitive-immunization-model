@@ -1,6 +1,6 @@
 import numpy as np
 from simulation import generate_feedback, run_agent, simulate
-from simulation import generate_ratings, neg_log_likelihood
+from likelihood import generate_ratings, neg_log_likelihood
 
 
 
@@ -11,7 +11,7 @@ world_params = {
 }
 
 # healthy agent; the keys must match the ones your Agent class reads
-healthy = {"m_g": 0.0, "s2_g": 0.5, "s2_d": 0.5, "sigma2": 1.0, "rho": 1.0, "lam": 1.0}
+healthy = {"m_g0": 0.0, "s2_g": 0.5, "s2_d": 0.5, "sigma2": 1.0, "rho": 1.0, "lam": 1.0}
 
 
 def test_simulation():
