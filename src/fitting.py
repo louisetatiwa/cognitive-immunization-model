@@ -64,6 +64,7 @@ def fit(feedback, ratings, task_ids, free, fixed, n_starts=10, seed=0, bounds= N
 def bic(nll, k, n):
     """Bayesian information criterion: 2 * (-log L) + k * ln(n). Lower is better."""
     return 2 * nll + k * np.log(n)
+
 def model_recovery(true_params, world_params, models, n_participants,
                    first_seed=0, n_starts=10, save_to=None):
     """Simulate participants from one agent and fit every candidate model to each of them.

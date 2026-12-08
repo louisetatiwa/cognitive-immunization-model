@@ -1,5 +1,7 @@
 import pandas as pd
+import numpy as np
 from recovery import draw_params, RANGES
+from recovery import make_bounds
 
 def test_draw_params_shape():
     df = draw_params(50, seed=0)
