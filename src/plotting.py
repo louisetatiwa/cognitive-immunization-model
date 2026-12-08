@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.ticker import NullFormatter      # no topo, junto com os outros imports
 
 
 
@@ -34,6 +35,8 @@ def plot_recovery(res, title, save_to=None):
 
     axes[0].set_xscale("log")
     axes[0].set_yscale("log")
+    axes[0].xaxis.set_minor_formatter(NullFormatter())
+    axes[0].yaxis.set_minor_formatter(NullFormatter())
     handles, leg_labels = axes[2].get_legend_handles_labels()
     fig.legend(handles, leg_labels, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.08))
     fig.suptitle(title, y=1.02)

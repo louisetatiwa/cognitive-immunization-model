@@ -22,28 +22,29 @@ def generate_feedback(world_params, seed):
         One feedback value y per trial.
     task_ids : np.ndarray
         Task label of each trial, same length as feedback.
+
+        quais foram as mudanças realizadas na fase 7? 
     """
 
     # 1. make the rng from the seed
     rng = np.random.default_rng(seed)
+    probes_after = world_params.get("probes_after", {})
 
     feedback_parts = []   # will hold one array per task
     label_parts = []
     # 2. for each task (A, then B):
     for task in ["A", "B"]:
-        feedback_parts.append(
-            rng.normal(loc= world_params["competence"][task], scale= world_params["noise_sd"], size= world_params["n_trials"][task])
-        )
-    #       draw n_trials feedback values around that task's competence
-        label_parts.append(np.full(world_params["n_trials"][task], task))
-    #       make n_trials labels for that task
+        values = rng.normal(loc=world_params["competence"][task],
+                            scale=world_params["noise_sd"],
+                            size=world_params["n_trials"][task])
+        for k, y in enumerate(values, start=1):      # k = 1, 2, 3, ...
+            feedback_parts.append(y)
+            label_parts.append(task)
+            if k in probes_after.get(task, []):      # probe after trial k of this task?
+                feedback_parts.append(np.nan)
+                label_parts.append("probe")
 
-
-    # 3. glue the pieces together and return both arrays
-    feedback = np.concatenate(feedback_parts)
-    task_ids = np.concatenate(label_parts)
-
-    return feedback, task_ids
+    return np.array(feedback_parts), np.array(label_parts)
 
 
 
@@ -75,6 +76,16 @@ def run_agent(agent_params, feedback, task_ids):
     for i in range(len(feedback)):
         y = feedback[i]
         task = task_ids[i]
+
+        # generalization probe: prediction for a new task = current mean of g.
+        # No update, no new_task (the agent stays in the current task).
+        if task == "probe":
+            rows.append({"task": "probe", "trial": i, "feedback": np.nan,
+                         "prediction": agent.mu[0], "g_mean": agent.mu[0],
+                         "g_var": agent.P[0, 0], "d_mean": agent.mu[1],
+                         "d_var": agent.P[1, 1]})
+            continue     # skip the rest of the loop; previous_task stays "B"
+
         if task != previous_task:
             agent.new_task()
 
