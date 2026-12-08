@@ -26,20 +26,36 @@ def objective(u, free, fixed, feedback, ratings, task_ids):
     return neg_log_likelihood(params, feedback, ratings, task_ids)
 
 
-def fit(feedback, ratings, task_ids, free, fixed, n_starts=10, seed=0):
+def fit(feedback, ratings, task_ids, free, fixed, n_starts=10, seed=0, bounds= None):
     """Maximum likelihood fit from several random starting points.
 
     Returns the best parameters (natural scale) and the minimized -log L.
+
+    what are the bounds?
     """
     fixed = {**fixed, "m_g0": ratings[0]}     # m_g0 fixed to the first rating
     rng = np.random.default_rng(seed)
     best = None
 
     for i in range(n_starts):
-        u0 = rng.normal(0.0, 1.0, size=len(free))     # one random start per free parameter
+        u0 = rng.normal(0.0, 1.0, size=len(free))  
+        if bounds is not None:
+            # TODO: fazer duas listas a partir de bounds:
+            #       lows  = o primeiro número de cada par (None vira -np.inf)
+
+            lows= [-np.inf if lo is None else lo for (lo,hi) in bounds]
+
+            #       highs = o segundo número de cada par  (None vira  np.inf)
+
+            highs = [np.inf if hi is None else hi for (lo, hi) in bounds]
+
+            # TODO: u0 = np.clip(u0, lows, highs)   # one random start per free parameter
+
+            u0 = np.clip(u0, lows, highs) 
+
         res = minimize(objective, u0,
                        args=(free, fixed, feedback, ratings, task_ids),
-                       method="L-BFGS-B")
+                       method="L-BFGS-B", bounds=bounds)
         if best is None or res.fun < best.fun:
             best = res
 

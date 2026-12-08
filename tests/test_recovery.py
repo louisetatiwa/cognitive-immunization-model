@@ -25,3 +25,8 @@ def test_s2_d_log_uniform():
     # TODO: a fração de s2_d abaixo de 1 deve estar perto de 0.5
     #       (dica: (df["s2_d"] < 1).mean() e um assert com uma margem, por ex. entre 0.47 e 0.53)
     assert 0.47 <= (df["s2_d"] < 1).mean() <= 0.53
+
+def test_make_bounds_rho():
+    free = ["s2_d", "sigma_r", "rho", "lam"]
+    b = make_bounds(free)
+    assert np.isclose(np.exp(b[free.index("rho")][1]) + 1, 20)

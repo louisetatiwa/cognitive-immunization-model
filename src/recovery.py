@@ -27,6 +27,25 @@ def draw_params(n, seed):
 
     return pd.DataFrame({"rho": rho, "lam": lam, "s2_d": s2_d, "sigma_r": sigma_r})
 
+UPPER = {"rho": 20, "lam": 20, "s2_d": 50, "sigma_r": None}
 
+def make_bounds(free):
+    """Upper bounds (natural scale, UPPER) converted to the u scale, in the order of free."""
+    bounds = []
+    for name in free:
+        # TODO: se UPPER[name] for None  → (None, None)
+        if UPPER[name] is None:
+            bounds.append((None, None))
+
+        # TODO: se name for "rho" ou "lam" → (None, np.log(UPPER[name] - 1))
+        
+        elif name in ("rho", "lam"):
+            bounds.append((None, np.log(UPPER[name] - 1)))
+
+        # TODO: se não (variâncias)         → (None, np.log(UPPER[name]))
+
+        else:
+            bounds.append((None, np.log(UPPER[name])))
+    return bounds
 
     
