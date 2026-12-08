@@ -1,6 +1,8 @@
 import numpy as np
-from likelihood import neg_log_likelihood
+import pandas as pd
 from scipy.optimize import minimize
+from simulation import generate_feedback, run_agent
+from likelihood import generate_ratings, neg_log_likelihood
 
 def unpack(u, free, fixed):
     """Turn the optimizer's vector u into a parameter dictionary.
@@ -42,3 +44,46 @@ def fit(feedback, ratings, task_ids, free, fixed, n_starts=10, seed=0):
             best = res
 
     return unpack(best.x, free, fixed), best.fun
+
+def bic(nll, k, n):
+    """Bayesian information criterion: 2 * (-log L) + k * ln(n). Lower is better."""
+    return 2 * nll + k * np.log(n)
+def model_recovery(true_params, world_params, models, n_participants,
+                   first_seed=0, n_starts=10, save_to=None):
+    """Simulate participants from one agent and fit every candidate model to each of them.
+
+    true_params    : parameters of the agent that generates the data
+    world_params   : the experiment (as in generate_feedback)
+    models         : dict  name -> (free, fixed), the candidate models to fit
+    n_participants : how many simulated participants
+    first_seed     : seed of the first participant (participant i uses first_seed + i)
+    save_to        : path of a CSV file; results are saved after every participant
+
+    Returns a DataFrame with one row per participant: -log L, BIC and estimates of every model.
+    """
+    rows = []
+    for i in range(n_participants):
+        seed = first_seed + i
+
+        # 1. simulate one participant: new feedback sequence, predictions, noisy ratings
+        fb, ids = generate_feedback(world_params, seed)
+        preds = run_agent(true_params, fb, ids)["prediction"].to_numpy()
+        ratings = generate_ratings(preds, true_params["sigma_r"], seed)
+
+        # 2. fit every candidate model to this participant
+        row = {"seed": seed}
+        for name, (free, fixed) in models.items():
+            est, nll = fit(ratings=ratings, feedback=fb, task_ids=ids,
+                           free=free, fixed=fixed, n_starts=n_starts)
+            row[f"nll_{name}"] = nll
+            row[f"bic_{name}"] = bic(nll, len(free), len(ratings))
+            for p in free:
+                row[f"{p}_{name}"] = est[p]
+        rows.append(row)
+
+        # 3. progress, and save so far (nothing is lost if something stops)
+        print(f"participant {i + 1}/{n_participants} done")
+        if save_to is not None:
+            pd.DataFrame(rows).to_csv(save_to, index=False)
+
+    return pd.DataFrame(rows)
