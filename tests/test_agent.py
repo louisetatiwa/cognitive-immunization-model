@@ -9,7 +9,9 @@ PARAMS = {"m_g0": 0.0, "s2_g": 1.0,
           "s2_d": 1.0, "sigma2": 2.0, 
           "rho": 1.0, "lam": 1.0,}
 
-def test_agent_valuesA():
+
+#tests results calculated by hand
+def test_one_update_by_hand():
     agent = Agent(PARAMS)
     agent.update(1.0)
     assert agent.mu[0] == pytest.approx(0.25)
@@ -18,23 +20,25 @@ def test_agent_valuesA():
     assert agent.P[1, 1] == pytest.approx(0.75)
     assert agent.P[0, 1] == pytest.approx(-0.25)
     assert agent.P[1, 0] == pytest.approx(-0.25)
-    #B
 
-def test_agent_valuesB():
+#tests that (g+d) is updated correctly, according to phase 1
+#with s² = s_g² + s_d²
+def test_sum_matches_phase1():
     agent = Agent(PARAMS)
     agent.update(1.0)
     m_new, s2_new = update_gaussian(0.0, 2.0, 1.0, 2.0)   # m, s² = s_g² + s_d², y, σ²
     assert agent.mu[0] + agent.mu[1] == pytest.approx(m_new)
 
-    #C
-def test_agent_valuesC():
+#tests that after new_task(), the agent's prediction 
+# is equal to the global mean
+def test_new_task_predicts_mg():
     agent = Agent(PARAMS)
     agent.update(1.0)
     agent.update(0.5)
     agent.new_task()
     assert agent.predict() == pytest.approx(agent.mu[0])
-    #D
 
+#tests if 
 def test_agent_valuesD():
     params = PARAMS.copy()
     params["rho"] = 4.0

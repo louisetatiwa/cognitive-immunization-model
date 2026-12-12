@@ -3,7 +3,7 @@ def credit_assignment(m_g, s2_g, s2_d, sigma2, y, m_d=0.0):
 
     Model: y = g + d + noise, with
         g ~ N(m_g, s2_g)    general self-belief
-        d ~ N(0, s2_d)      task-specific deviation
+        d ~ N(0, s2_d)      task-specific deviation. prior mean of d is 0
         noise ~ N(0, sigma2)
     g, d and noise are independent before the observation.
 
@@ -29,7 +29,7 @@ def credit_assignment(m_g, s2_g, s2_d, sigma2, y, m_d=0.0):
         "cov_gd_new"  posterior covariance between g and d
     """
     # predicted feedback and its variance
-    y_pred = m_g + m_d                   # E[y] = m_g + 0 + 0
+    y_pred = m_g + m_d                   # E[y] = m_g + 0 + 0 (valid for first feedback)
     s2_y = s2_g + s2_d + sigma2     # Var[y] = sum of independent variances
 
     # Prediction error
