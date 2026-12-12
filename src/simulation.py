@@ -23,24 +23,23 @@ def generate_feedback(world_params, seed):
     task_ids : np.ndarray
         Task label of each trial, same length as feedback.
 
-        quais foram as mudanças realizadas na fase 7? 
+    Optional: world_params["probes_after"] = {"B": [3, 6, ...]} inserts a
+    generalization probe (feedback NaN, task label "probe") after those trials.
     """
 
-    # 1. make the rng from the seed
     rng = np.random.default_rng(seed)
     probes_after = world_params.get("probes_after", {})
 
-    feedback_parts = []   # will hold one array per task
+    feedback_parts = []   
     label_parts = []
-    # 2. for each task (A, then B):
     for task in ["A", "B"]:
         values = rng.normal(loc=world_params["competence"][task],
                             scale=world_params["noise_sd"],
                             size=world_params["n_trials"][task])
-        for k, y in enumerate(values, start=1):      # k = 1, 2, 3, ...
+        for k, y in enumerate(values, start=1):      
             feedback_parts.append(y)
             label_parts.append(task)
-            if k in probes_after.get(task, []):      # probe after trial k of this task?
+            if k in probes_after.get(task, []):      
                 feedback_parts.append(np.nan)
                 label_parts.append("probe")
 
@@ -68,6 +67,9 @@ def run_agent(agent_params, feedback, task_ids):
         One row per trial plus one row for Task C.
         Columns: task, trial, feedback, prediction, g_mean, g_var, d_mean, d_var.
         The prediction is recorded before the update; g and d after it.
+
+        Probe rows record the current mean of g (prediction for a new task),
+    without updating and without starting a new task.
     """
     agent = Agent(agent_params)
     rows = []
@@ -84,7 +86,7 @@ def run_agent(agent_params, feedback, task_ids):
                          "prediction": agent.mu[0], "g_mean": agent.mu[0],
                          "g_var": agent.P[0, 0], "d_mean": agent.mu[1],
                          "d_var": agent.P[1, 1]})
-            continue     # skip the rest of the loop; previous_task stays "B"
+            continue     
 
         if task != previous_task:
             agent.new_task()
@@ -102,6 +104,7 @@ def run_agent(agent_params, feedback, task_ids):
 
     # Task C: transfer test, one prediction, no feedback
     agent.new_task()
+    """Start a new task: reset d (mean 0, variance s2_d, no covariance with g); keep g."""
     prediction = agent.predict()
     g_mean = agent.mu[0]
     g_var = agent.P[0, 0]
@@ -116,6 +119,7 @@ def run_agent(agent_params, feedback, task_ids):
 
 
 def simulate(agent_params, world_params, seed):
+    """Generate the feedback for one seed and run one agent through it (returns run_agent's DataFrame)."""
     feedback, task_ids = generate_feedback(world_params, seed)
     return run_agent(agent_params, feedback, task_ids)
 

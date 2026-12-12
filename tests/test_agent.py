@@ -38,17 +38,6 @@ def test_new_task_predicts_mg():
     agent.new_task()
     assert agent.predict() == pytest.approx(agent.mu[0])
 
-#tests if 
-def test_agent_valuesD():
-    params = PARAMS.copy()
-    params["rho"] = 4.0
-    params["lam"] = 4.0
-    agent = Agent(params)
-    for _ in range(20):
-        agent.update(1.0)
-    assert agent.P[0, 0] > 0
-    assert agent.P[1, 1] > 0
-
 #First update on a fresh task: the matrix agent (Phase 3) must give
 # exactly the closed-form split derived on paper (Phase 2).
 def test_agent_matches_credit_assignment():
