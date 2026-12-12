@@ -1,6 +1,8 @@
 import pytest
 from agent import Agent
 from bayes import update_gaussian
+from credit_assignment import credit_assignment
+
 
 
 PARAMS = {"m_g0": 0.0, "s2_g": 1.0, 
@@ -42,3 +44,20 @@ def test_agent_valuesD():
         agent.update(1.0)
     assert agent.P[0, 0] > 0
     assert agent.P[1, 1] > 0
+
+#First update on a fresh task: the matrix agent (Phase 3) must give
+# exactly the closed-form split derived on paper (Phase 2).
+def test_agent_matches_credit_assignment():
+    params = {"m_g0": 0.5, "s2_g": 4.0, "s2_d": 1.0, "sigma2": 5.0,
+              "rho": 1.0, "lam": 1.0}
+    y = 1.5
+
+    agent = Agent(params)
+    agent.update(y)
+    r = credit_assignment(m_g=0.5, s2_g=4.0, s2_d=1.0, sigma2=5.0, y=y)
+
+    assert agent.mu[0] == pytest.approx(r["m_g_new"])
+    assert agent.mu[1] == pytest.approx(r["m_d_new"])
+    assert agent.P[0, 0] == pytest.approx(r["s2_g_new"])
+    assert agent.P[1, 1] == pytest.approx(r["s2_d_new"])
+    assert agent.P[0, 1] == pytest.approx(r["cov_gd_new"])

@@ -1,4 +1,4 @@
-def credit_assignment(m_g, s2_g, s2_d, sigma2, y):
+def credit_assignment(m_g, s2_g, s2_d, sigma2, y, m_d=0.0):
     """Split one prediction error between the general belief g and the task belief d.
 
     Model: y = g + d + noise, with
@@ -9,11 +9,12 @@ def credit_assignment(m_g, s2_g, s2_d, sigma2, y):
 
     Parameters
     ----------
-    m_g : float     prior mean of g
-    s2_g : float    prior variance of g
-    s2_d : float    prior variance of d (prior mean of d is 0)
-    sigma2 : float  feedback noise variance
-    y : float       observed feedback
+    m_g : prior mean of g
+    s2_g : prior variance of g
+    s2_d : prior variance of d (prior mean of d is 0)
+    sigma2 : feedback noise variance
+    y : observed feedback
+    m_d : prior mean of d (default 0: no task-specific expectation)
 
     Returns
     -------
@@ -27,26 +28,26 @@ def credit_assignment(m_g, s2_g, s2_d, sigma2, y):
         "s2_d_new"    posterior variance of d
         "cov_gd_new"  posterior covariance between g and d
     """
-    # Exercise 1: predicted feedback and its variance
-    y_pred = m_g                    # E[y] = m_g + 0 + 0
+    # predicted feedback and its variance
+    y_pred = m_g + m_d                   # E[y] = m_g + 0 + 0
     s2_y = s2_g + s2_d + sigma2     # Var[y] = sum of independent variances
 
     # Prediction error
     e = y - y_pred
 
-    # Exercise 2: weight = Cov(x, y) / Var(y), with Cov(g, y) = s2_g and Cov(d, y) = s2_d
+    # K = Cov(x, y) / Var(y), with Cov(g, y) = s2_g and Cov(d, y) = s2_d
     K_g = s2_g / s2_y
     K_d = s2_d / s2_y
 
-    # Exercise 2: new means
+    # new means
     m_g_new = m_g + K_g * e
-    m_d_new = 0 + K_d * e
+    m_d_new = m_d + K_d * e
 
     # Conditional variance: Var(x) - Cov(x, y)^2 / Var(y)
     s2_g_new = s2_g - s2_g**2 / s2_y
     s2_d_new = s2_d - s2_d**2 / s2_y
 
-    # Exercise 5: new covariance = 0 - Cov(g, y) * Cov(d, y) / Var(y)
+    # new covariance = old covariance - Cov(g, y) * Cov(d, y) / Var(y)
     cov_gd_new = 0 - (s2_g * s2_d) / s2_y
 
     return {
