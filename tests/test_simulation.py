@@ -1,8 +1,5 @@
 import numpy as np
 from simulation import generate_feedback, run_agent, simulate
-from likelihood import generate_ratings, neg_log_likelihood
-
-
 
 world_params = {
     "competence": {"A": 0.0, "B": 2.0},
